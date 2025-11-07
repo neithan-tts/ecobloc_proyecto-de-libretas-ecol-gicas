@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reciclaje del Papel - Proyecto Web</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        
+        /* Estilos base para la página completa */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-image: linear-gradient(to top right, #1a3a20, #66bb6a);
+            min-height: 100vh;
+            padding: 1rem;
+        }
+
+        /* Contenedor principal para centrar el contenido y el menú */
+        #main-container {
+            position: relative; /* Para posicionar el menú */
+            max-width: 1200px;
+            margin: 0 auto;
+            padding-top: 50px; /* Espacio para el menú fijo */
+        }
+        
+        /* Estilos del slideshow */
+        #slideshow-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: calc(100vh - 50px); /* Ajuste por el padding superior */
+        }
+        .slide {
+            display: none;
+            animation: fadeIn 0.5s ease-out;
+            width: 100%;
+            height: 100%;
+        }
+        .slide.active {
+            display: block;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Estilos de las secciones extras (tienda, concientización) */
+        .section-page {
+            display: none; /* Inicialmente ocultas */
+            padding: 2rem;
+            min-height: 90vh;
+            background-color: #f7fff7; /* Fondo para las secciones */
+            border-radius: 0.75rem;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            margin-top: 1rem;
+        }
+        .section-page.active {
+            display: block;
+        }
+
+        /* Estilos específicos para el carrito (sidebar) */
+        #cart-sidebar {
+            /* w-80 (320px) definido en clase tailwind, transform/transition para el deslizamiento */
+            min-height: 100%; /* Asegura que cubra la altura completa */
+            display: flex;
+            flex-direction: column; /* Permite que el footer se quede abajo */
+            justify-content: space-between;
+        }
+        
+    </style>
+</head>
+<body>
+
+    <button id="cart-icon" class="fixed top-20 right-4 p-3 bg-yellow-400 hover:bg-yellow-500 text-green-900 rounded-full shadow-lg z-50 transition transform hover:scale-105">
+        <span class="text-2xl">🛒</span>
+        <span id="cart-count" class="absolute top-0 right-0 inline-flex items-center justify-center px-2 py-1 text-xs font-bold leading-none text-red-100 transform translate-x-1/2 -translate-y-1/2 bg-red-600 rounded-full">0</span>
+    </button>
+
+    <div id="cart-sidebar" class="fixed top-0 right-0 w-80 h-full bg-white shadow-2xl z-[60] transform translate-x-full transition-transform duration-300 overflow-y-auto">
+        </div>
+
+    <div id="payment-modal" class="hidden fixed inset-0 bg-gray-900 bg-opacity-75 z-[70] items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden transform transition-all duration-300 scale-100">
+            
+            <div class="p-5 bg-green-700 text-white flex justify-between items-center">
+                <h3 class="text-2xl font-bold">💳 Método de Pago</h3>
+                <button id="close-payment-modal-btn" class="text-2xl opacity-70 hover:opacity-100">&times;</button>
+            </div>
+
+            <div class="p-6">
+                <div class="mb-4 p-3 bg-yellow-100 border border-yellow-300 rounded-lg">
+                    <p class="text-lg font-semibold text-yellow-800">Total a Pagar:</p>
+                    <p id="payment-total-display" class="text-3xl font-extrabold text-green-700 mt-1">$0.00 MXN</p>
+                </div>
+
+                <form id="payment-form" class="space-y-4">
+                    <div>
+                        <label for="card-number" class="block text-sm font-medium text-gray-700">Número de Tarjeta</label>
+                        <input type="text" id="card-number" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm p-2 border" placeholder="XXXX XXXX XXXX XXXX" required>
+                    </div>
+                    <div>
+                        <label for="card-name" class="block text-sm font-medium text-gray-700">Nombre en la Tarjeta</label>
+                        <input type="text" id="card-name" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm p-2 border" required>
+                    </div>
+                    <div class="grid grid-cols-3 gap-4">
+                        <div class="col-span-2">
+                            <label for="expiry-date" class="block text-sm font-medium text-gray-700">Fecha de Vencimiento</label>
+                            <input type="text" id="expiry-date" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm p-2 border" placeholder="MM/AA" required>
+                        </div>
+                        <div class="col-span-1">
+                            <label for="cvv" class="block text-sm font-medium text-gray-700">CVV</label>
+                            <input type="text" id="cvv" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm p-2 border" placeholder="123" required>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full py-3 bg-green-600 text-white font-bold rounded-lg hover:bg-green-700 transition duration-200 mt-6">
+                        Pagar Ahora
+                    </button>
+                </form>
+            </div>
+
+        </div>
+    </div>
+    <div id="main-container">
+        
+        <nav class="fixed top-0 right-0 m-4 p-2 bg-green-700 shadow-xl rounded-lg z-50">
+            <ul class="flex space-x-4">
+                <li><a href="#" data-section="slideshow" class="text-white font-bold hover:text-yellow-300 transition duration-200">🏠 Presentación</a></li>
+                <li><a href="#" data-section="compras" class="text-white font-bold hover:text-yellow-300 transition duration-200">🛒 Compras</a></li>
+                <li><a href="#" data-section="concientizacion" class="text-white font-bold hover:text-yellow-300 transition duration-200">🌳 Concientización</a></li>
+            </ul>
+        </nav>
+
+        <div id="slideshow-container" class="active">
+            <div id="slides-wrapper" class="w-full max-w-5xl">
+                <div id="slides-container" class="bg-green-50 text-gray-800 shadow-2xl rounded-xl min-h-[70vh] md:min-h-[80vh] flex flex-col justify-between transition-all duration-300">
+                    
+                    <div id="slide-0" class="slide active p-8 md:p-12">
+                        <div class="flex flex-col items-center justify-center h-full text-center">
+                            <div class="flex items-center justify-center mb-6">
+                                <span class="text-8xl md:text-9xl text-green-600">📓</span>
+                                <span class="text-6xl md:text-7xl ml-4 text-green-700">♻️</span>
+                            </div>
+                            <h1 class="text-5xl md:text-7xl font-extrabold text-green-800 mb-4 tracking-wider">
+                                Ecobloc
+                            </h1>
+                            <p class="text-xl md:text-3xl text-gray-700 italic font-light max-w-xl">
+                                "Transformamos papel en nuevas ideas."
+                            </p>
+                            <p class="text-gray-600 mt-8">Haz clic para avanzar →</p>
+                        </div>
+                    </div>
+
+                    <div id="slide-1" class="slide p-8 md:p-12">
+                        <div class="flex flex-col items-center justify-center h-full text-center">
+                            <span class="text-8xl md:text-9xl mb-6">📜</span>
+                            <h1 class="text-4xl md:text-6xl font-extrabold text-green-700 mb-4">
+                                El Reciclaje del Papel
+                            </h1>
+                            <p class="text-xl md:text-2xl text-gray-700 italic">
+                                La importancia del papel en nuestra vida cotidiana.
+                            </p>
+                            <p class="text-gray-600 mt-8">Haz clic para avanzar →</p>
+                        </div>
+                    </div>
+
+                    <div id="slide-2" class="slide p-8 md:p-12">
+                        <h2 class="text-3xl md:text-4xl font-bold text-green-700 mb-8 border-b border-green-600 pb-3">
+                            1. Desecho de papel 🚮📉
+                        </h2>
+                        <div class="text-gray-700 text-lg space-y-4">
+                            <p>Cada día, miles de toneladas de papel son desechadas en escuelas, oficinas, hogares y comercios. La mayoría de este papel podría reciclarse, pero muchas veces se mezcla con basura común y se desperdicia.</p>
+                            
+                            <div class="p-4 bg-red-100 border-l-4 border-red-500 rounded-lg">
+                                <p class="font-semibold text-red-800 flex items-center">
+                                    <span class="text-xl mr-2">⚠️</span>
+                                    Impacto del desperdicio:
+                                </p>
+                                <p class="text-red-700 ml-6 text-base">Cuando el papel no se recicla, termina en los **basureros (vertederos)**, ocupando un gran volumen de espacio y generando gas metano al descomponerse, lo que contribuye al calentamiento global. ¡Clasificarlo es clave!</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="slide-3" class="slide p-8 md:p-12">
+                        <h2 class="text-3xl md:text-4xl font-bold text-green-700 mb-8 border-b border-green-600 pb-3">
+                            2. Empresas de reciclaje 🏭🤝
+                        </h2>
+                        <p class="text-gray-700 text-lg mb-6">Existen empresas especializadas en recolectar papel usado, separarlo, limpiarlo y convertirlo en nuevo papel, impulsando la **economía circular**.</p>
+                        
+                        <div class="p-4 bg-green-100 border-l-4 border-green-600 rounded-lg mb-6">
+                            <p class="font-semibold text-green-800 flex items-center">
+                                <span class="text-xl mr-2">⚙️</span>
+                                Su Función:
+                            </p>
+                            <p class="text-green-700 ml-6 text-base">Estas compañías actúan como el motor del ciclo, garantizando que el papel recolectado se procese a gran escala y se convierta en materia prima de alta calidad para la fabricación de nuevos productos.</p>
+                        </div>
+
+                        <p class="text-gray-700 text-lg mb-4">Algunas empresas líderes en México son:</p>
+                        <ul class="space-y-3 text-gray-800 text-xl list-disc list-inside bg-green-100 p-6 rounded-lg">
+                            <li class="font-semibold text-green-800">BIO PAPPEL</li>
+                            <li class="font-semibold text-green-800">Celulosa y Derivados (CYDSA)</li>
+                            <li class="font-semibold text-green-800">Grupo Papelero Scribe</li>
+                        </ul>
+                    </div>
+
+                    <div id="slide-4" class="slide p-8 md:p-12">
+                        <h2 class="text-3xl md:text-4xl font-bold text-green-700 mb-8 border-b border-green-600 pb-3">
+                            3. Definición y Alcance 📰♻️
+                        </h2>
+                        <ul class="space-y-6 text-gray-700 text-lg">
+                            <li class="p-4 bg-green-100 rounded-lg border-l-4 border-green-600">
+                                <span class="text-green-800 font-bold block text-xl flex items-center mb-1">
+                                    Papel reciclado 📄🌱
+                                </span>
+                                <p class="text-gray-700 pl-4 text-base">
+                                    Es el papel que se fabrica a partir de papel ya utilizado (post-consumo o pre-consumo), en lugar de usar **pulpa virgen** (madera nueva). Este proceso reduce la presión sobre los bosques.
+                                </p>
+                            </li>
+                            <li class="p-4 bg-green-100 rounded-lg border-l-4 border-green-600">
+                                <span class="text-green-800 font-bold block text-xl flex items-center mb-1">
+                                    Reciclaje del papel 🔄🔬
+                                </span>
+                                <p class="text-gray-700 pl-4 text-base">
+                                    Es el proceso industrial mediante el cual el papel usado se recolecta, se clasifica, se limpia de tintas y se transforma nuevamente en pulpa (pasta) apta para ser utilizada en la fabricación de nuevos productos de papel.
+                                </p>
+                            </li>
+                        </ul>
+                        <p class="text-gray-700 text-sm mt-6 italic">
+                            Ambos conceptos son fundamentales para el ciclo de vida sostenible del papel.
+                        </p>
+                    </div>
+                    
+                    <div id="slide-5" class="slide p-8 md:p-12">
+                        <h2 class="text-3xl md:text-4xl font-bold text-green-700 mb-8 border-b border-green-600 pb-3">
+                            4. Proceso del reciclaje 🔄
+                        </h2>
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                            
+                            <div class="p-4 bg-white shadow-lg rounded-lg text-center flex flex-col items-center">
+                                <span class="text-5xl mb-2">📥</span> 
+                                <h3 class="text-xl font-bold text-green-700">1. Recolección</h3>
+                                <p class="text-gray-600 mt-1 text-sm">Se juntan periódicos, cuadernos, hojas y cajas.</p>
+                            </div>
+                            
+                            <div class="p-4 bg-white shadow-lg rounded-lg text-center flex flex-col items-center">
+                                <span class="text-5xl mb-2">🧹</span>
+                                <h3 class="text-xl font-bold text-green-700">2. Separación</h3>
+                                <p class="text-gray-600 mt-1 text-sm">Se separa el papel de la basura y otros materiales.</p>
+                            </div>
+
+                            <div class="p-4 bg-white shadow-lg rounded-lg text-center flex flex-col items-center">
+                                <span class="text-5xl mb-2">✂️</span>
+                                <h3 class="text-xl font-bold text-green-700">3. Trituración</h3>
+                                <p class="text-gray-600 mt-1 text-sm">El papel se desmenuza en pedacitos pequeños.</p>
+                            </div>
+
+                            <div class="p-4 bg-white shadow-lg rounded-lg text-center flex flex-col items-center">
+                                <span class="text-5xl mb-2">💧</span>
+                                <h3 class="text-xl font-bold text-green-700">4. Lavado y pulpa</h3>
+                                <p class="text-gray-600 mt-1 text-sm">Se mezcla con agua para formar una pasta llamada pulpa.</p>
+                            </div>
+
+                            <div class="p-4 bg-white shadow-lg rounded-lg text-center flex flex-col items-center">
+                                <span class="text-5xl mb-2">🧼</span>
+                                <h3 class="text-xl font-bold text-green-700">5. Eliminación de tinta</h3>
+                                <p class="text-gray-600 mt-1 text-sm">Se limpia la pulpa para quitarle la tinta y colores.</p>
+                            </div>
+
+                            <div class="p-4 bg-white shadow-lg rounded-lg text-center flex flex-col items-center">
+                                <span class="text-5xl mb-2">☀️</span>
+                                <h3 class="text-xl font-bold text-green-700">6. Secado y prensado</h3>
+                                <p class="text-gray-600 mt-1 text-sm">La pulpa se coloca en máquinas que la estiran y secan para formar nuevas hojas.</p>
+                            </div>
+                            
+                        </div>
+                    </div>
+                    
+                    <div id="slide-6" class="slide p-8 md:p-12">
+                        <h2 class="text-3xl md:text-4xl font-bold text-green-700 mb-8 border-b border-green-600 pb-3">
+                            5. Beneficios ambientales 🌎
+                        </h2>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+                            <ul class="order-2 md:order-1 space-y-4 text-gray-700 text-lg">
+                                <li>
+                                    <span class="text-green-700 font-bold block">Reduce la tala de árboles:</span>
+                                    <p class="text-gray-700 pl-4 text-base">Protegiendo los bosques.</p>
+                                </li>
+                                <li>
+                                    <span class="text-green-700 font-bold block">Ahorra agua y energía:</span>
+                                    <p class="text-gray-700 pl-4 text-base">Ya que producir papel reciclado usa menos recursos.</p>
+                                </li>
+                                <li>
+                                    <span class="text-green-700 font-bold block">Disminuye la contaminación:</span>
+                                    <p class="text-gray-700 pl-4 text-base">Porque se reduce la basura.</p>
+                                </li>
+                                <li>
+                                    <span class="text-green-700 font-bold block">Baja las emisiones de CO₂:</span>
+                                    <p class="text-gray-700 pl-4 text-base">Ayudando a combatir el cambio climático.</p>
+                                </li>
+                            </ul>
+                            <div class="order-1 md:order-2 flex flex-col justify-center items-center text-center p-6 bg-white shadow rounded-lg">
+                                <div class="flex">
+                                    <div class="mx-4">
+                                        <span class="text-6xl">🌳</span>
+                                        <p class="mt-2 text-lg font-semibold text-green-700">Salva Árboles</p>
+                                    </div>
+                                    <div class="mx-4">
+                                        <span class="text-6xl">💡</span>
+                                        <p class="mt-2 text-lg font-semibold text-yellow-600">Ahorra Energía</p>
+                                    </div>
+                                    <div>
+                                        <span class="text-6xl">💧</span>
+                                        <p class="mt-2 text-lg font-semibold text-blue-600">Ahorra Agua</p>
+                                    </div>
+                                </div>
+                                <blockquote class="mt-6 p-4 bg-green-100 rounded-lg border-l-4 border-green-600">
+                                    <p class="text-green-900 italic">Ejemplo: Por cada tonelada de papel reciclado se salvan aproximadamente 17 árboles.</p>
+                                </blockquote>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="slide-7" class="slide p-8 md:p-12">
+                        <h2 class="text-3xl md:text-4xl font-bold text-green-700 mb-8 border-b border-green-600 pb-3">
+                            6. Aplicaciones y usos 📰🎁
+                        </h2>
+                        <p class="text-gray-700 text-lg mb-6">El papel reciclado es una materia prima versátil que se utiliza para fabricar una amplia variedad de productos. Estos son algunos ejemplos:</p>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            
+                            <div class="p-4 bg-green-100 rounded-lg">
+                                <h3 class="text-xl font-bold text-green-800 flex items-center mb-2"><span class="mr-2">📝</span> Material de Escritura</h3>
+                                <ul class="list-disc list-inside text-gray-700 text-base ml-2 space-y-1">
+                                    <li>Cuadernos y libretas</li>
+                                    <li>Periódicos y revistas</li>
+                                    <li>Hojas de impresión (a menudo mezclado)</li>
+                                </ul>
+                            </div>
+
+                            <div class="p-4 bg-green-100 rounded-lg">
+                                <h3 class="text-xl font-bold text-green-800 flex items-center mb-2"><span class="mr-2">📦</span> Empaque y Envoltura</h3>
+                                <ul class="list-disc list-inside text-gray-700 text-base ml-2 space-y-1">
+                                    <li>Cajas de cartón (corrugado y plegable)</li>
+                                    <li>Bolsas de papel (para tiendas y alimentos)</li>
+                                    <li>Material de relleno o amortiguación</li>
+                                </ul>
+                            </div>
+
+                            <div class="p-4 bg-green-100 rounded-lg">
+                                <h3 class="text-xl font-bold text-green-800 flex items-center mb-2"><span class="mr-2">🧻</span> Uso Sanitario/Personal</h3>
+                                <ul class="list-disc list-inside text-gray-700 text-base ml-2 space-y-1">
+                                    <li>Servilletas de papel</li>
+                                    <li>Papel higiénico</li>
+                                    <li>Toallas de cocina desechables</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div id="slide-8" class="slide p-8 md:p-12">
+                        <div class="flex flex-col items-center justify-center h-full text-center">
+                            <div class="flex justify-center items-center">
+                                <span class="text-8xl md:text-9xl">♻️</span>
+                                <span class="text-6xl md:text-7xl mx-4 text-red-500">+</span>
+                                <span class="text-8xl md:text-9xl">❤️</span>
+                            </div>
+                            <h2 class="text-4xl md:text-5xl font-extrabold text-green-700 mt-8 mb-4">
+                                7. Conclusión
+                            </h2>
+                            <p class="text-xl md:text-2xl font-light text-gray-700 max-w-3xl mb-6">
+                                El reciclaje del papel es una acción sencilla que tiene un impacto muy grande en el medio ambiente. Con pequeños hábitos como separar el papel, reutilizar hojas o llevarlo a centros de reciclaje, contribuimos a cuidar los bosques, ahorrar recursos y reducir la contaminación.
+                            </p>
+                            <p class="text-2xl md:text-3xl text-yellow-600 italic font-semibold">
+                                Todos podemos participar y hacer una diferencia.
+                            </p>
+                        </div>
+                    </div>
+
+                    
+                    <div class="p-4 flex justify-between items-center border-t border-green-200">
+                        <button id="prev-btn" class="px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-bold rounded-lg transition duration-300 shadow-lg disabled:bg-gray-500 disabled:cursor-not-allowed">
+                            ← Anterior
+                        </button>
+                        <span id="slide-indicator" class="text-sm md:text-base text-gray-600">Diapositiva 1 de 9</span>
+                        <button id="next-btn" class="px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-bold rounded-lg transition duration-300 shadow-lg disabled:bg-gray-500 disabled:cursor-not-allowed">
+                            Siguiente →
+                        </button>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+
+        <div id="compras" class="section-page">
+            <h2 class="text-4xl font-extrabold text-green-800 mb-6 border-b-4 border-green-400 pb-2 flex items-center">
+                🛒 Tienda de Papel Reciclado
+            </h2>
+            
+            <p class="text-gray-700 text-lg mb-10">
+                ¡Compra responsablemente! Aquí solo encontrarás nuestros productos insignia: libretas ecológicas y artesanías hechas a mano con papel reciclado.
+            </p>
+
+            <h3 class="text-3xl font-bold text-green-700 mb-6 flex items-center border-b border-green-300 pb-2">
+                📓 Venta Exclusiva: Libretas con Causa
+            </h3>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+                <div class="p-5 bg-white shadow-xl rounded-lg text-center border-2 border-green-400">
+                    <span class="text-7xl mb-3 block">📗</span>
+                    <h4 class="text-xl font-bold text-green-900">Libreta A5 Clásica</h4>
+                    <p class="text-gray-600 mt-1 text-sm">100 hojas recicladas, rayas. Cubierta dura ecológica.</p>
+                    <p class="text-2xl font-extrabold text-green-600 mt-2">$120 MXN</p>
+                    <button class="add-to-cart-btn mt-4 px-5 py-2 bg-green-700 text-white rounded-full hover:bg-green-800 transition duration-200"
+                            data-name="Libreta A5 Clásica" data-price="120" data-emoji="📗">Añadir al Carrito</button>
+                </div>
+                <div class="p-5 bg-white shadow-xl rounded-lg text-center border-2 border-green-400">
+                    <span class="text-7xl mb-3 block">📕</span>
+                    <h4 class="text-xl font-bold text-green-900">Sketchbook Ecológico</h4>
+                    <p class="text-gray-600 mt-1 text-sm">50 hojas recicladas, liso. Ideal para bocetos y arte.</p>
+                    <p class="text-2xl font-extrabold text-green-600 mt-2">$145 MXN</p>
+                    <button class="add-to-cart-btn mt-4 px-5 py-2 bg-green-700 text-white rounded-full hover:bg-green-800 transition duration-200"
+                            data-name="Sketchbook Ecológico" data-price="145" data-emoji="📕">Añadir al Carrito</button>
+                </div>
+                <div class="p-5 bg-white shadow-xl rounded-lg text-center border-2 border-green-400">
+                    <span class="text-7xl mb-3 block">📘</span>
+                    <h4 class="text-xl font-bold text-green-900">Agenda Semanal</h4>
+                    <p class="text-gray-600 mt-1 text-sm">Fechada, 100% reciclada. Tamaño bolsillo.</p>
+                    <p class="text-2xl font-extrabold text-green-600 mt-2">$180 MXN</p>
+                    <button class="add-to-cart-btn mt-4 px-5 py-2 bg-green-700 text-white rounded-full hover:bg-green-800 transition duration-200"
+                            data-name="Agenda Semanal" data-price="180" data-emoji="📘">Añadir al Carrito</button>
+                </div>
+            </div>
+
+            <h3 class="text-3xl font-bold text-green-700 mb-6 flex items-center border-b border-green-300 pb-2">
+                🎨 Artesanía de Papel Reciclado
+            </h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="p-5 bg-white shadow-xl rounded-lg text-center border-2 border-green-400">
+                    <span class="text-7xl mb-3 block">🖼️</span>
+                    <h4 class="text-xl font-bold text-green-900">Marco de Foto Rústico</h4>
+                    <p class="text-gray-600 mt-1 text-sm">Marco hecho con tiras de papel de periódico reciclado.</p>
+                    <p class="text-2xl font-extrabold text-green-600 mt-2">$95 MXN</p>
+                    <button class="add-to-cart-btn mt-4 px-5 py-2 bg-green-700 text-white rounded-full hover:bg-green-800 transition duration-200"
+                            data-name="Marco de Foto Rústico" data-price="95" data-emoji="🖼️">Añadir al Carrito</button>
+                </div>
+                <div class="p-5 bg-white shadow-xl rounded-lg text-center border-2 border-green-400">
+                    <span class="text-7xl mb-3 block">💍</span>
+                    <h4 class="text-xl font-bold text-green-900">Set de Aretes de Papel</h4>
+                    <p class="text-gray-600 mt-1 text-sm">Aretes de papel enrollado, acabado lacado y resistente.</p>
+                    <p class="text-2xl font-extrabold text-green-600 mt-2">$60 MXN</p>
+                    <button class="add-to-cart-btn mt-4 px-5 py-2 bg-green-700 text-white rounded-full hover:bg-green-800 transition duration-200"
+                            data-name="Set de Aretes de Papel" data-price="60" data-emoji="💍">Añadir al Carrito</button>
+                </div>
+                <div class="p-5 bg-white shadow-xl rounded-lg text-center border-2 border-green-400">
+                    <span class="text-7xl mb-3 block">🎁</span>
+                    <h4 class="text-xl font-bold text-green-900">Papel de Regalo Premium</h4>
+                    <p class="text-gray-600 mt-1 text-sm">Pliegos de papel artesanal con incrustaciones de hojas.</p>
+                    <p class="text-2xl font-extrabold text-green-600 mt-2">$40 MXN</p>
+                    <button class="add-to-cart-btn mt-4 px-5 py-2 bg-green-700 text-white rounded-full hover:bg-green-800 transition duration-200"
+                            data-name="Papel de Regalo Premium" data-price="40" data-emoji="🎁">Añadir al Carrito</button>
+                </div>
+            </div>
+            
+        </div>
+
+
+        <div id="concientizacion" class="section-page">
+            <h2 class="text-4xl font-extrabold text-green-800 mb-6 border-b-4 border-green-400 pb-2 flex items-center">
+                🌳 Concientización: El Costo de la Tala
+            </h2>
+            <div class="space-y-6 text-gray-700 text-lg">
+                <p>
+                    La fabricación de papel virgen requiere la tala de millones de árboles cada año. La **deforestación** masiva tiene consecuencias devastadoras para el planeta y la biodiversidad.
+                </p>
+
+                <div id="impacto-critico" class="p-4 bg-yellow-100 border-l-4 border-yellow-500 rounded-lg">
+                    <h3 class="font-semibold text-yellow-800 flex items-center text-xl mb-2">
+                        <span class="text-2xl mr-2">🔥</span>
+                        Impacto Crítico:
+                    </h3>
+                    <ul class="list-disc list-inside text-yellow-900 ml-4 space-y-1">
+                        <li>**Pérdida de Biodiversidad:** El hábitat de miles de especies animales y vegetales es destruido.</li>
+                        <li>**Cambio Climático:** Los bosques son los "pulmones" del planeta, absorbiendo CO₂. Al talarlos, este carbono se libera a la atmósfera.</li>
+                        <li>**Erosión del Suelo:** La falta de raíces aumenta la desertificación y los deslizamientos de tierra.</li>
+                    </ul>
+                </div>
+                
+                <p class="font-bold text-green-700 flex items-center">
+                    <span class="mr-2">💡</span>
+                    Nuestra Misión:
+                </p>
+                <p>
+                    Al reciclar, reducimos la demanda de madera virgen, salvando bosques, protegiendo ecosistemas y disminuyendo la huella de carbono. ¡Cada hoja cuenta!
+                </p>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- LÓGICA DEL SLIDESHOW (INTERNA) ---
+            const slides = document.querySelectorAll('.slide');
+            const prevBtn = document.getElementById('prev-btn');
+            const nextBtn = document.getElementById('next-btn');
+            const indicator = document.getElementById('slide-indicator');
+            let currentSlideIndex = 0;
+            const totalSlides = slides.length; // Es 9
+
+            function showSlide(index) {
+                if (index < 0 || index >= totalSlides) return;
+                slides.forEach((slide) => slide.classList.remove('active'));
+                slides[index].classList.add('active');
+                currentSlideIndex = index;
+                indicator.textContent = `Diapositiva ${currentSlideIndex + 1} de ${totalSlides}`;
+                prevBtn.disabled = currentSlideIndex === 0;
+                nextBtn.disabled = currentSlideIndex === totalSlides - 1;
+            }
+
+            nextBtn.addEventListener('click', () => showSlide(currentSlideIndex + 1));
+            prevBtn.addEventListener('click', () => showSlide(currentSlideIndex - 1));
+            document.addEventListener('keydown', (e) => {
+                if (document.getElementById('slideshow-container').classList.contains('active')) {
+                    if (e.key === 'ArrowRight' && !nextBtn.disabled) showSlide(currentSlideIndex + 1);
+                    else if (e.key === 'ArrowLeft' && !prevBtn.disabled) showSlide(currentSlideIndex - 1);
+                }
+            });
+
+            // Inicializa el slideshow
+            showSlide(currentSlideIndex);
+
+            // --- LÓGICA DE NAVEGACIÓN DEL SITIO WEB (EXTERNA) ---
+            const navLinks = document.querySelectorAll('nav a');
+            const slideshowSection = document.getElementById('slideshow-container');
+            const sections = document.querySelectorAll('.section-page');
+
+            function showSection(sectionId) {
+                // Oculta todas las secciones principales
+                slideshowSection.classList.remove('active');
+                sections.forEach(sec => sec.classList.remove('active'));
+
+                let targetElement = null;
+                let scrollTargetElement = null;
+
+                // Muestra la sección deseada
+                if (sectionId === 'slideshow') {
+                    slideshowSection.classList.add('active');
+                    scrollTargetElement = slideshowSection; 
+                } else {
+                    targetElement = document.getElementById(sectionId);
+                    targetElement.classList.add('active');
+                    scrollTargetElement = targetElement;
+
+                    if (sectionId === 'concientizacion') {
+                        scrollTargetElement = document.getElementById('impacto-critico');
+                    } 
+                }
+                
+                if (scrollTargetElement) {
+                    scrollTargetElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+                
+                // Cierra el carrito si se cambia de sección
+                if (!document.getElementById('cart-sidebar').classList.contains('translate-x-full')) {
+                    toggleCart();
+                }
+                // Cierra el modal de pago si se cambia de sección
+                closePaymentModal();
+            }
+
+            // Manejador para los enlaces del menú principal
+            navLinks.forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault(); 
+                    const sectionId = link.getAttribute('data-section');
+                    showSection(sectionId);
+                });
+            });
+
+
+            // --- LÓGICA DEL CARRITO DE COMPRAS ---
+            let cart = [];
+
+            function getCartFromStorage() {
+                const storedCart = localStorage.getItem('ecoblocCart');
+                return storedCart ? JSON.parse(storedCart) : [];
+            }
+
+            function saveCartToStorage() {
+                localStorage.setItem('ecoblocCart', JSON.stringify(cart));
+            }
+
+            function updateCartCount() {
+                const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+                document.getElementById('cart-count').textContent = totalItems;
+            }
+
+            function calculateCartTotal() {
+                return cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+            }
+
+            function renderCart() {
+                const sidebar = document.getElementById('cart-sidebar');
+                const total = calculateCartTotal();
+                
+                let cartContent = `
+                    <div class="p-5 border-b border-green-200 bg-green-100 sticky top-0">
+                        <h3 class="text-2xl font-bold text-green-800 flex justify-between items-center">
+                            🛒 Tu Carrito
+                            <button id="close-cart-btn" class="text-gray-500 hover:text-gray-700 text-3xl leading-none">&times;</button>
+                        </h3>
+                    </div>
+                    <div class="p-5 space-y-4 flex-grow overflow-y-auto">
+                `;
+
+                if (cart.length === 0) {
+                    cartContent += `
+                        <p class="text-gray-500 italic text-center mt-10">Tu carrito está vacío. ¡Explora nuestros productos!</p>
+                    `;
+                    cartContent += `</div>`;
+                    
+                } else {
+                    cart.forEach((item, index) => {
+                        cartContent += `
+                            <div class="flex items-start justify-between p-3 bg-green-50 rounded-lg shadow-sm">
+                                <div class="flex items-center space-x-3">
+                                    <span class="text-xl">${item.emoji}</span>
+                                    <div>
+                                        <p class="font-semibold text-sm text-green-900">${item.name}</p>
+                                        <p class="text-xs text-gray-500">$${item.price} MXN x ${item.quantity}</p>
+                                    </div>
+                                </div>
+                                <button class="remove-item-btn text-red-500 hover:text-red-700 font-bold text-lg leading-none" data-index="${index}">&times;</button>
+                            </div>
+                        `;
+                    });
+                    
+                    cartContent += `</div>`; // Cierra el div de items
+                    
+                    // Footer con total y botón de compra
+                    cartContent += `
+                        <div class="p-5 border-t border-green-200 sticky bottom-0 bg-white shadow-top">
+                            <div class="flex justify-between items-center text-xl font-bold text-green-800 mb-4">
+                                <span>Total:</span>
+                                <span>$${total.toFixed(2)} MXN</span>
+                            </div>
+                            <button id="checkout-btn" class="w-full py-3 bg-green-600 text-white font-bold rounded-lg hover:bg-green-700 transition duration-200">
+                                Finalizar Compra
+                            </button>
+                        </div>
+                    `;
+                }
+                
+                sidebar.innerHTML = cartContent;
+                
+                // Adjuntar Event Listeners después de renderizar
+                if (document.getElementById('close-cart-btn')) {
+                    document.getElementById('close-cart-btn').addEventListener('click', toggleCart);
+                }
+
+                document.querySelectorAll('.remove-item-btn').forEach(button => {
+                    button.addEventListener('click', (e) => {
+                        const indexToRemove = parseInt(e.target.dataset.index);
+                        removeItemFromCart(indexToRemove);
+                    });
+                });
+                
+                // Evento para Finalizar Compra (Nuevo)
+                if (document.getElementById('checkout-btn')) {
+                    document.getElementById('checkout-btn').addEventListener('click', openPaymentModal);
+                }
+            }
+
+            function toggleCart() {
+                // Alterna la clase para deslizar el carrito
+                document.getElementById('cart-sidebar').classList.toggle('translate-x-full');
+                // Si el carrito está abierto, renderiza el contenido
+                if (!document.getElementById('cart-sidebar').classList.contains('translate-x-full')) {
+                    renderCart();
+                }
+            }
+
+            function addToCart(product) {
+                const existingItem = cart.find(item => item.name === product.name);
+
+                if (existingItem) {
+                    existingItem.quantity += 1;
+                } else {
+                    cart.push({ ...product, quantity: 1 });
+                }
+
+                saveCartToStorage();
+                updateCartCount();
+                // Opcional: Si el carrito está abierto, re-renderizar para reflejar el cambio
+                if (!document.getElementById('cart-sidebar').classList.contains('translate-x-full')) {
+                    renderCart();
+                }
+            }
+
+            function removeItemFromCart(index) {
+                cart.splice(index, 1);
+                saveCartToStorage();
+                updateCartCount();
+                renderCart();
+            }
+
+            // --- LÓGICA DEL MODAL DE PAGO (NUEVO) ---
+            const paymentModal = document.getElementById('payment-modal');
+
+            function openPaymentModal() {
+                const total = calculateCartTotal();
+                if (total === 0) {
+                    alert('Tu carrito está vacío. ¡Añade productos para poder pagar!');
+                    return;
+                }
+                
+                // Cierra el carrito antes de abrir el modal
+                if (!document.getElementById('cart-sidebar').classList.contains('translate-x-full')) {
+                    toggleCart(); 
+                }
+
+                // Inyecta el total en el modal
+                document.getElementById('payment-total-display').textContent = `$${total.toFixed(2)} MXN`;
+                
+                // Muestra el modal
+                paymentModal.classList.remove('hidden');
+                paymentModal.classList.add('flex'); // Usa flex para centrar el contenido
+            }
+
+            function closePaymentModal() {
+                paymentModal.classList.add('hidden');
+                paymentModal.classList.remove('flex');
+            }
+
+            function simulatePayment(e) {
+                e.preventDefault();
+                
+                // Validación simulada de formulario
+                if (document.getElementById('card-number').value.length < 10) {
+                    alert("Por favor, introduce un número de tarjeta válido (simulación).");
+                    return;
+                }
+                
+                alert(`¡Pago exitoso de $${calculateCartTotal().toFixed(2)} MXN! Gracias por tu compra.`);
+                
+                // Lógica de post-compra
+                cart = []; // Vacía el carrito
+                saveCartToStorage();
+                updateCartCount();
+                closePaymentModal();
+                showSection('slideshow'); // Opcional: vuelve a la presentación
+            }
+            
+            // Event Listeners del Modal de Pago
+            document.getElementById('close-payment-modal-btn').addEventListener('click', closePaymentModal);
+            document.getElementById('payment-form').addEventListener('submit', simulatePayment);
+
+
+            // Inicialización general
+            cart = getCartFromStorage();
+            updateCartCount(); 
+            document.getElementById('cart-icon').addEventListener('click', toggleCart);
+
+            document.querySelectorAll('.add-to-cart-btn').forEach(button => {
+                button.addEventListener('click', () => {
+                    const product = {
+                        name: button.dataset.name,
+                        price: parseFloat(button.dataset.price),
+                        emoji: button.dataset.emoji
+                    };
+                    addToCart(product);
+                });
+            });
+
+        });
+    </script>
+</body>
+</html>
